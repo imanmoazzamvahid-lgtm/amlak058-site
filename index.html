@@ -1008,6 +1008,29 @@ document.getElementById('propertyForm').addEventListener('submit',async function
 
 function mobileNavHome(){document.getElementById('home').scrollIntoView({behavior:'smooth'});document.querySelectorAll('.mobile-nav-item').forEach((b,i)=>b.classList.toggle('active',i===0))}
 function mobileNavMyProperties(){const saved=getFavorites();if(!saved.length){alert('هنوز آگهی‌ای ذخیره نکرده‌اید. برای نگه‌داشتن آگهی‌ها، روی «♡ ذخیره آگهی» بزنید.');return}const list=document.getElementById('propertyList');const cards=[...list.querySelectorAll('.property-card')];cards.forEach(card=>{const button=card.querySelector('.favorite-btn');card.style.display=button&&button.classList.contains('saved')?'':'none'});document.getElementById('listings').scrollIntoView({behavior:'smooth'});document.getElementById('resultCount').textContent='آگهی‌های ذخیره‌شده';document.querySelectorAll('.mobile-nav-item').forEach((b,i)=>b.classList.toggle('active',i===1))}
+function mobileNavSaved(){
+ const applySavedFilter=()=>{
+  const list=document.getElementById('propertyList'),count=document.getElementById('resultCount');
+  if(!list||!count||count.textContent==='خطا')return;
+  const saved=getFavorites();
+  const cards=[...list.querySelectorAll('.property-card')];
+  let visible=0;
+  cards.forEach(card=>{
+   const button=card.querySelector('.favorite-btn');
+   const keep=!!button&&button.classList.contains('saved');
+   card.style.display=keep?'':'none';
+   if(keep)visible++;
+  });
+  if(!visible){
+   list.innerHTML='<div class="empty">'+(saved.length?'آگهی‌های نشان‌شده شما در فهرست فعلی پیدا نشدند. ممکن است آگهی حذف یا از تأیید خارج شده باشد.':'هنوز آگهی نشان‌شده‌ای ندارید. در صفحه آگهی‌ها روی «♡ ذخیره آگهی» بزنید.')+'</div>';
+  }
+  count.textContent=visible.toLocaleString('fa-IR')+' آگهی نشان‌شده';
+  document.getElementById('listings').scrollIntoView({behavior:'smooth'});
+ };
+ const ready=window.__amlakInitialPropertiesLoad;
+ if(ready&&typeof ready.then==='function')ready.then(applySavedFilter).catch(()=>{});
+ else loadProperties().then(applySavedFilter).catch(()=>{});
+}
 function openLocationModal(){document.getElementById('locationModal').style.display='block';document.getElementById('locationSearch').value=document.getElementById('searchAddress').value}
 function closeLocationModal(){document.getElementById('locationModal').style.display='none'}
 function applyLocation(){document.getElementById('searchAddress').value=document.getElementById('locationSearch').value.trim();closeLocationModal();loadProperties();document.getElementById('listings').scrollIntoView({behavior:'smooth'});document.querySelectorAll('.mobile-nav-item').forEach((b,i)=>b.classList.toggle('active',i===4))}
@@ -1040,7 +1063,7 @@ async function loadPublicAdvertisements(){const targets={home_top:'homeAdsTop',h
 async function loadPublicFeaturedProperties(){const list=document.getElementById('featuredPropertyList');if(!list)return;try{const {data,error}=await db.from('properties').select('id,title,property_type,transaction_type,price,area,bedrooms,address,city,description,image_url,image_urls,created_at,owner_id,is_featured,featured_rank').eq('status','approved').eq('is_featured',true).order('featured_rank',{ascending:true}).order('created_at',{ascending:false}).limit(12);if(error)throw error;if(!data?.length){document.getElementById('featuredListings').hidden=true;return}document.getElementById('featuredListings').hidden=false;list.innerHTML=(await Promise.all(data.map(renderProperty))).join('')}catch(e){console.warn('بارگذاری ملک‌های اکازیون انجام نشد:',e);list.innerHTML='<div class="empty">در حال حاضر ملک اکازیونی برای نمایش وجود ندارد.</div>'}}
 
 async function loadPublicSiteSettings(){try{const {data,error}=await db.from('site_settings').select('settings').eq('id',1).maybeSingle();if(error){console.warn('تنظیمات عمومی در دسترس نیست:',error.message);return}if(!data?.settings)return;const s=data.settings;applySiteTheme(s.theme_key||'signature');function setText(selector,value){const el=document.querySelector(selector);if(el&&typeof value==='string'&&value.trim())el.textContent=value}setText('header .brand h1',s.site_name);setText('header .brand small',s.tagline);setText('.hero h2',s.hero_title);setText('.hero .hero-copy > p',s.hero_subtitle);setText('#listings .section-heading h2',s.listings_title);setText('.about h2',s.about_title);setText('.about p',s.about_text);setText('footer .footer-inner > div:first-child > strong',s.site_name);if(s.phone)document.getElementById('footerPhone').textContent='تماس با مدیریت سایت: '+s.phone;if(!s.theme_key&&typeof s.primary_color==='string'&&/^#[0-9a-fA-F]{6}$/.test(s.primary_color)){document.documentElement.style.setProperty('--primary',s.primary_color);const h=s.primary_color.slice(1),rgb=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16));document.documentElement.style.setProperty('--dark','#'+rgb.map(n=>Math.max(0,n-25).toString(16).padStart(2,'0')).join(''))}const icon=document.getElementById('brandIcon');if(icon&&s.logo_url){icon.innerHTML='';icon.style.background='transparent';const img=document.createElement('img');img.src=s.logo_url;img.alt=s.site_name||'لوگوی سایت';img.style.cssText='width:100%;height:100%;object-fit:contain';icon.appendChild(img)}if(s.banner_url){const hero=document.querySelector('.hero');const banner=safePublicHref(s.banner_url);if(banner)hero.style.setProperty('--hero-banner','url("'+banner.replace(/["\\]/g,'')+'")')}}catch(error){console.warn('تنظیمات عمومی بارگذاری نشد:',error)}}
-applySiteTheme("signature");loadPublicSiteSettings();loadProperties();loadPublicFeaturedProperties();loadPublicAdvertisements();refreshAuthState();
+applySiteTheme("signature");loadPublicSiteSettings();window.__amlakInitialPropertiesLoad=loadProperties();loadPublicFeaturedProperties();loadPublicAdvertisements();refreshAuthState();
 </script>
 <button id="amlak-ai-launcher" type="button" aria-controls="amlak-ai-panel" aria-expanded="false"><span class="ai-spark" aria-hidden="true">✦</span><span>گفت‌وگو با لیام</span></button>
 <section id="amlak-ai-panel" role="dialog" aria-label="گفت‌وگو با لیام" aria-modal="false">
